@@ -1,26 +1,16 @@
 {
   "category": "virtualization",
-  "description": "Virtualization hypervisor — QEMU with KVM on Linux, QEMU with NVMM on FreeBSD",
+  "description": "Virtualization hypervisor \u2014 QEMU with KVM on Linux, QEMU with NVMM on FreeBSD",
   "debian": {
     "packages": [
-      "qemu-kvm",
       "qemu-system-x86",
-      "libvirt-daemon",
-      "libvirt-clients",
-      "bridge-utils",
-      "virt-manager",
       "ovmf"
     ],
     "admin_groups": [
-      "libvirt"
+      "kvm"
     ],
-    "services": [
-      "libvirtd"
-    ],
-    "config_paths": [
-      "/etc/libvirt/libvirtd.conf",
-      "/etc/libvirt/qemu.conf"
-    ]
+    "services": [],
+    "config_paths": []
   },
   "freebsd": {
     "packages": [
@@ -33,103 +23,46 @@
   },
   "arch": {
     "packages": [
-      "qemu-full",
-      "libvirt",
-      "virt-manager",
-      "edk2-ovmf",
-      "dnsmasq"
+      "qemu-base",
+      "edk2-ovmf"
     ],
     "admin_groups": [
-      "libvirt"
+      "kvm"
     ],
-    "services": [
-      "libvirtd"
-    ],
-    "config_paths": [
-      "/etc/libvirt/libvirtd.conf",
-      "/etc/libvirt/qemu.conf"
-    ]
+    "services": [],
+    "config_paths": []
   },
   "artix": {
     "packages": [
-      "qemu-full",
-      "libvirt",
-      "virt-manager",
-      "edk2-ovmf",
-      "dnsmasq"
+      "qemu-base",
+      "edk2-ovmf"
     ],
     "admin_groups": [
-      "libvirt"
+      "kvm"
     ],
-    "init": {
-      "openrc": {
-        "packages": [
-          "libvirt-openrc"
-        ],
-        "services": [
-          "libvirtd"
-        ]
-      },
-      "dinit": {
-        "packages": [
-          "libvirt-dinit"
-        ],
-        "services": [
-          "libvirtd"
-        ]
-      },
-      "runit": {
-        "packages": [
-          "libvirt-runit"
-        ],
-        "services": [
-          "libvirtd"
-        ]
-      }
-    },
-    "config_paths": [
-      "/etc/libvirt/libvirtd.conf",
-      "/etc/libvirt/qemu.conf"
-    ]
+    "services": [],
+    "config_paths": []
   },
   "void": {
     "packages": [
-      "qemu",
-      "libvirt",
-      "virt-manager",
-      "bridge-utils",
-      "edk2-ovmf",
-      "dnsmasq"
+      "qemu-system-amd64",
+      "edk2-ovmf"
     ],
     "admin_groups": [
-      "libvirt"
+      "kvm"
     ],
-    "services": [
-      "libvirtd"
-    ],
-    "config_paths": [
-      "/etc/libvirt/libvirtd.conf",
-      "/etc/libvirt/qemu.conf"
-    ]
+    "services": [],
+    "config_paths": []
   },
   "gentoo": {
     "packages": [
       "app-emulation/qemu",
-      "app-emulation/libvirt",
-      "app-emulation/virt-manager",
-      "net-misc/bridge-utils",
-      "sys-firmware/edk2-bin",
-      "net-dns/dnsmasq"
+      "sys-firmware/edk2-bin"
     ],
     "admin_groups": [
-      "libvirt"
+      "kvm"
     ],
-    "services": [
-      "libvirtd"
-    ],
-    "config_paths": [
-      "/etc/libvirt/libvirtd.conf",
-      "/etc/libvirt/qemu.conf"
-    ]
+    "services": [],
+    "config_paths": []
   }
 }
