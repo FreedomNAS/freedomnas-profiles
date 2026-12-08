@@ -63,6 +63,7 @@
       "openssh-portable",
       "wireguard-tools",
       "libqrencode",
+      "realtek-rge-kmod",
       "pkg",
       "python3",
       "py312-pyyaml",

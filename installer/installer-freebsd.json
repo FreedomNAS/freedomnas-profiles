@@ -135,7 +135,7 @@
     },
     "loader_conf": {
       "path": "/boot/loader.conf",
-      "content": "zfs_load=\"YES\"\nkern.geom.label.disk_ident.enable=\"0\"\nkern.geom.label.gptid.enable=\"0\"\n"
+      "content": "zfs_load=\"YES\"\nif_rge_load=\"YES\"\nkern.geom.label.disk_ident.enable=\"0\"\nkern.geom.label.gptid.enable=\"0\"\n"
     },
     "scheduled_jobs": {
       "path": "/etc/crontab",
