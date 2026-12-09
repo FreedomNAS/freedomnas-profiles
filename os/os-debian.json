@@ -1,7 +1,7 @@
 {
   "os_name": "Debian",
   "os_family": "linux",
-  "os_version": "12+",
+  "os_version": "13+",
   "init_system": "systemd",
   "paths": {
     "install_root": "/usr/lib/freedomnas",
