@@ -1,0 +1,14 @@
+#!/bin/sh
+
+r=$(sysrc -n defaultrouter 2>/dev/null)
+case "$r" in
+''|[Nn][Oo]) ;;
+*) route -n change -inet default "$r" >/dev/null 2>&1 || route -n add -inet default "$r" >/dev/null 2>&1 ;;
+esac
+r=$(sysrc -n ipv6_defaultrouter 2>/dev/null)
+case "$r" in
+''|[Nn][Oo]) ;;
+*) route -n change -inet6 default "$r" >/dev/null 2>&1 || route -n add -inet6 default "$r" >/dev/null 2>&1 ;;
+esac
+service routing start >/dev/null 2>&1
+exit 0

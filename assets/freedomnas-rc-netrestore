@@ -1,0 +1,107 @@
+#!/bin/sh
+
+d=$1
+[ -n "$d" ] && [ -d "$d" ] || exit 0
+new=$(mktemp -t freedomnas-net) || exit 1
+cp /etc/rc.conf "$new"
+cp "$d/rc.conf" /etc/rc.conf
+if [ -f "$d/resolvconf.conf" ]; then
+	cp "$d/resolvconf.conf" /etc/resolvconf.conf
+else
+	rm -f /etc/resolvconf.conf
+fi
+rm -rf "$d"
+
+val() {
+	sysrc -f "$1" -n "$2" 2>/dev/null
+}
+
+clones() {
+	for c in $(val "$1" cloned_interfaces); do
+		n=$(val "$1" "ifconfig_${c}_name")
+		echo "${n:-$c}"
+	done
+	for v in $(sysrc -f "$1" -a -N 2>/dev/null | grep '^vlans_'); do
+		val "$1" "$v"
+	done
+}
+
+lines() {
+	sysrc -f "$1" -a -N 2>/dev/null | sed -n -E 's/^ifconfig_(.*)_ipv6$/\1/p; /_name$|_alias[0-9]+$|_ipv6$|^ifconfig_DEFAULT$/d; s/^ifconfig_//p' | sort -u
+}
+
+old_clones=$(clones /etc/rc.conf)
+for n in $(clones "$new"); do
+	case " $(echo $old_clones) " in
+	*" $n "*) ;;
+	*) ifconfig "$n" destroy 2>/dev/null ;;
+	esac
+done
+for c in $(val /etc/rc.conf cloned_interfaces); do
+	n=$(val /etc/rc.conf "ifconfig_${c}_name")
+	n=${n:-$c}
+	ifconfig "$n" >/dev/null 2>&1 && continue
+	t=$(ifconfig "${c%%[0-9]*}" create) || continue
+	[ "$t" = "$n" ] || ifconfig "$t" name "$n" >/dev/null
+done
+for v in $(sysrc -a -N 2>/dev/null | grep '^vlans_'); do
+	for n in $(val /etc/rc.conf "$v"); do
+		ifconfig "$n" >/dev/null 2>&1 && continue
+		a=$(val /etc/rc.conf "create_args_$n")
+		t=$(ifconfig vlan create $a vlandev "${v#vlans_}") && ifconfig "$t" name "$n" >/dev/null
+	done
+done
+
+changed=
+for i in $(lines /etc/rc.conf; lines "$new"); do
+	case " $changed " in *" $i "*) continue ;; esac
+	if [ "$(val /etc/rc.conf "ifconfig_$i")" != "$(val "$new" "ifconfig_$i")" ] ||
+	    [ "$(val /etc/rc.conf "ifconfig_${i}_ipv6")" != "$(val "$new" "ifconfig_${i}_ipv6")" ]; then
+		changed="$changed $i"
+	fi
+done
+rm -f "$new"
+
+virtual=" $(ifconfig -g bridge | tr '\n' ' ') $(ifconfig -g lagg | tr '\n' ' ') "
+for i in $changed; do
+	case $virtual in *" $i "*) ;; *) continue ;; esac
+	line=$(val /etc/rc.conf "ifconfig_$i")
+	want=
+	rest=
+	dhcp=
+	set -- $line
+	while [ $# -gt 0 ]; do
+		case $1 in
+		addm|laggport) [ $# -gt 1 ] && want="$want $1:$2" && shift ;;
+		DHCP|SYNCDHCP|NOSYNCDHCP) dhcp=yes ;;
+		*) rest="$rest $1" ;;
+		esac
+		shift
+	done
+	for m in $(ifconfig "$i" | awk '/member:/ {print "addm:" $2} /laggport:/ {print "laggport:" $2}'); do
+		case " $want " in
+		*" $m "*) ;;
+		*) case $m in addm:*) ifconfig "$i" deletem "${m#*:}" ;; *) ifconfig "$i" -laggport "${m#*:}" ;; esac ;;
+		esac
+	done
+	for m in $want; do
+		ifconfig "${m#*:}" >/dev/null 2>&1 || continue
+		ifconfig "${m#*:}" up
+		ifconfig "$i" | grep -q -E "(member|laggport): ${m#*:} " || ifconfig "$i" "${m%%:*}" "${m#*:}"
+	done
+	for a in $(ifconfig "$i" inet | awk '/inet / {print $2}'); do
+		ifconfig "$i" inet "$a" -alias
+	done
+	pkill -f "dhclient: $i" 2>/dev/null
+	ifconfig "$i" $rest up
+	[ -z "$dhcp" ] || dhclient -b "$i"
+done
+for i in $changed; do
+	case $virtual in *" $i "*) continue ;; esac
+	ifconfig "$i" >/dev/null 2>&1 || continue
+	service netif restart "$i"
+	service dhclient quietstart "$i" >/dev/null 2>&1
+done
+/usr/local/lib/freedomnas/profiles/assets/freedomnas-rc-routes
+resolvconf -u
+exit 0

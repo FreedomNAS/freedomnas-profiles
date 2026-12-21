@@ -1,0 +1,59 @@
+#!/bin/sh
+
+# PROVIDE: freedomnas_netports
+# REQUIRE: netif
+# BEFORE: routing
+# KEYWORD: nojail
+
+. /etc/rc.subr
+
+name=freedomnas_netports
+start_cmd=freedomnas_netports_start
+stop_cmd=:
+
+freedomnas_netports_start()
+{
+	local i line rest word port missing member dhcp
+
+	for i in $(ifconfig -g bridge) $(ifconfig -g lagg); do
+		line=$(sysrc -n ifconfig_$i 2>/dev/null) || continue
+		missing=
+		rest=
+		dhcp=
+		set -- $line
+		while [ $# -gt 0 ]; do
+			case $1 in
+			addm|laggport)
+				word=$1
+				port=$2
+				shift 2 2>/dev/null || shift
+				[ -n "$port" ] || continue
+				if ! ifconfig "$port" >/dev/null 2>&1; then
+					missing="$missing $port"
+					continue
+				fi
+				case $word in
+				addm) member="member: $port " ;;
+				*) member="laggport: $port " ;;
+				esac
+				ifconfig "$i" | grep -q "$member" || ifconfig "$i" "$word" "$port"
+				;;
+			DHCP|SYNCDHCP|NOSYNCDHCP)
+				dhcp=yes
+				shift
+				;;
+			*)
+				rest="$rest $1"
+				shift
+				;;
+			esac
+		done
+		[ -n "$missing" ] || continue
+		echo "$i: missing port(s)$missing, bringing it up without them"
+		ifconfig "$i" $rest up
+		[ -z "$dhcp" ] || dhclient -b "$i"
+	done
+}
+
+load_rc_config $name
+run_rc_command "$1"

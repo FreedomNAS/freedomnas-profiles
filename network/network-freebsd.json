@@ -25,32 +25,32 @@
     "connection_exists": "sysrc -n ifconfig_{interface} >/dev/null 2>&1 && echo yes",
     "ipv4_dhcp": [
       "sysrc ifconfig_{interface}=SYNCDHCP",
-      "sysrc -x defaultrouter || true"
+      "if d=$(route -n get -inet default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -x defaultrouter; fi; true"
     ],
     "ipv4_static": [
       "sysrc ifconfig_{interface}=\"inet {ip}/{cidr}\"",
-      "if [ -n {gateway} ]; then sysrc defaultrouter={gateway}; else sysrc -x defaultrouter || true; fi"
+      "if [ -n {gateway} ]; then sysrc defaultrouter={gateway}; elif d=$(route -n get -inet default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -x defaultrouter; fi; true"
     ],
     "ipv6_auto": [
       "sysrc ifconfig_{interface}_ipv6=\"inet6 accept_rtadv\"",
-      "sysrc -x ipv6_defaultrouter || true"
+      "if d=$(route -n get -inet6 default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -x ipv6_defaultrouter; fi; true"
     ],
     "ipv6_static": [
       "sysrc ifconfig_{interface}_ipv6=\"inet6 {ipv6}/{ipv6_prefix}\"",
-      "if [ -n {ipv6_gateway} ]; then sysrc ipv6_defaultrouter={ipv6_gateway}; else sysrc -x ipv6_defaultrouter || true; fi"
+      "if [ -n {ipv6_gateway} ]; then sysrc ipv6_defaultrouter={ipv6_gateway}; elif d=$(route -n get -inet6 default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -x ipv6_defaultrouter; fi; true"
     ],
     "ipv6_disabled": [
       "sysrc ifconfig_{interface}_ipv6=\"inet6 ifdisabled\"",
-      "sysrc -x ipv6_defaultrouter || true"
+      "if d=$(route -n get -inet6 default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -x ipv6_defaultrouter; fi; true"
     ],
     "dns_set": "sysrc -f /etc/resolvconf.conf name_servers={dns}' '{dns6} search_domains={dns_search}",
-    "dns_auto": "sysrc -f /etc/resolvconf.conf -x name_servers search_domains || true",
+    "dns_auto": "if d=$(route -n get -inet default 2>/dev/null | awk '/interface:/ {{print $2}}'); [ -z \"$d\" ] || [ \"$d\" = {interface} ]; then sysrc -f /etc/resolvconf.conf -x name_servers search_domains; fi; true",
     "mtu_set": "v=$(sysrc -n ifconfig_{interface} 2>/dev/null | sed -E 's/(^| )mtu [0-9]+//'); sysrc ifconfig_{interface}=\"$v mtu {mtu}\"",
     "mtu_auto": "true",
-    "connection_activate": "service netif restart {interface} && service routing restart; resolvconf -u",
-    "checkpoint_create": "d=/var/db/freedomnas/net-checkpoint-$$; mkdir -p $d && cp /etc/rc.conf $d/rc.conf && (cp /etc/resolvconf.conf $d/resolvconf.conf 2>/dev/null || true) && daemon -f sh -c \"sleep {rollback_seconds}; d=$d; [ -d $d ] && {{ cp $d/rc.conf /etc/rc.conf && if [ -f $d/resolvconf.conf ]; then cp $d/resolvconf.conf /etc/resolvconf.conf; else rm -f /etc/resolvconf.conf; fi && rm -rf $d && service netif restart && service routing restart; resolvconf -u; }}\" && echo $d",
+    "connection_activate": "service netif restart {interface} && /usr/local/lib/freedomnas/profiles/assets/freedomnas-rc-routes; resolvconf -u",
+    "checkpoint_create": "d=/var/db/freedomnas/net-checkpoint-$$; mkdir -p $d && cp /etc/rc.conf $d/rc.conf && (cp /etc/resolvconf.conf $d/resolvconf.conf 2>/dev/null || true) && daemon -f sh -c \"sleep {rollback_seconds}; /usr/local/lib/freedomnas/profiles/assets/freedomnas-rc-netrestore $d\" && echo $d",
     "checkpoint_destroy": "rm -rf {checkpoint}",
-    "checkpoint_rollback": "d={checkpoint}; [ -d $d ] && {{ cp $d/rc.conf /etc/rc.conf && if [ -f $d/resolvconf.conf ]; then cp $d/resolvconf.conf /etc/resolvconf.conf; else rm -f /etc/resolvconf.conf; fi && rm -rf $d && service netif restart && service routing restart; resolvconf -u; }}",
+    "checkpoint_rollback": "/usr/local/lib/freedomnas/profiles/assets/freedomnas-rc-netrestore {checkpoint}",
     "list_physical": "c=\" $(ifconfig -C) \"; for n in $(ifconfig -l ether); do d=$(ifconfig -v $n | awk '/drivername:/ {{print $2}}'); case \"$c\" in *\" ${{d%%[0-9]*}} \"*) continue;; esac; echo \"$n $(ifconfig $n | awk '/hwaddr/ {{h = $2}} /ether/ {{e = $2}} END {{print (h ? h : e)}}') $d\"; done",
     "names_clear": "sysrc -a | awk -F': ' '$1 ~ /^ifconfig_.*_name$/ && $2 ~ /^fnas_lan/ {{print $1}}' | while read v; do sysrc -x $v; done; true",
     "name_persist": "sysrc ifconfig_{driver}_name={new_name}",
@@ -65,10 +65,10 @@
     "bond_port_add": "for a in $(ifconfig {port} inet | awk '/inet / {{print $2}}'); do ifconfig {port} inet $a -alias; done; ifconfig {port} up && (ifconfig {interface} | grep -q 'laggport: {port} ' || ifconfig {interface} laggport {port}) && sysrc ifconfig_{port}=up && {{ v=$(sysrc -n ifconfig_{interface} 2>/dev/null); case \" $v \" in *\" laggport {port} \"*) ;; *) sysrc ifconfig_{interface}=\"$v laggport {port}\" ;; esac; }} && (sysrc -x ifconfig_{port}_ipv6 2>/dev/null; true)",
     "mac_set": "sysrc -f /boot/loader.conf if_bridge_load=YES >/dev/null && sysctl net.link.bridge.inherit_mac=1 >/dev/null && (grep -q '^net.link.bridge.inherit_mac=1' /etc/sysctl.conf 2>/dev/null || echo net.link.bridge.inherit_mac=1 >> /etc/sysctl.conf) && (ifconfig {interface} ether {mac} 2>/dev/null; true)",
     "port_activate": "ifconfig {port} up",
-    "virtual_activate": "a=$(sysrc -n ifconfig_{interface}); case \"$a\" in *DHCP*) ifconfig {interface} up && dhclient {interface};; *) ifconfig {interface} $(echo \"$a\" | sed -E 's/(laggproto|laggport|addm) [^ ]+//g') up;; esac; service routing restart; resolvconf -u",
+    "virtual_activate": "a=$(sysrc -n ifconfig_{interface}); case \"$a\" in *DHCP*) ifconfig {interface} up && dhclient {interface};; *) ifconfig {interface} $(echo \"$a\" | sed -E 's/(laggproto|laggport|addm) [^ ]+//g') up;; esac; /usr/local/lib/freedomnas/profiles/assets/freedomnas-rc-routes; resolvconf -u",
     "virtual_delete": "c=$(sysrc -a | awk -F': ' '$2 == \"'{interface}'\" && $1 ~ /^ifconfig_.*_name$/ {{sub(/^ifconfig_/, \"\", $1); sub(/_name$/, \"\", $1); print $1}}'); ifconfig {interface} destroy; if [ -n \"$c\" ]; then sysrc cloned_interfaces-=$c; sysrc -x ifconfig_${{c}}_name; fi; for v in $(sysrc -a -N | grep '^vlans_'); do sysrc $v-={interface}; done; sysrc -x ifconfig_{interface} ifconfig_{interface}_ipv6 create_args_{interface} 2>/dev/null; true",
-    "port_release": "sysrc -x ifconfig_{port} || true",
-    "routes_set": "for r in $(sysrc -n static_routes 2>/dev/null) $(sysrc -n ipv6_static_routes 2>/dev/null); do case $r in rt_{interface}_*) sysrc static_routes-=$r ipv6_static_routes-=$r >/dev/null; sysrc -x route_$r ipv6_route_$r 2>/dev/null;; esac; done; n=0; for spec in {routes}; do n=$((n+1)); case $spec in *:*) sysrc ipv6_static_routes+=rt_{interface}_$n ipv6_route_rt_{interface}_$n=\"${{spec%%=*}} ${{spec#*=}}\";; *) sysrc static_routes+=rt_{interface}_$n route_rt_{interface}_$n=\"-net ${{spec%%=*}} ${{spec#*=}}\";; esac || exit 1; done; true",
+    "port_release": "sysrc -x ifconfig_{port} ifconfig_{port}_ipv6 2>/dev/null; service netif restart {port} >/dev/null 2>&1; service dhclient quietstart {port} >/dev/null 2>&1; true",
+    "routes_set": "for r in $(sysrc -n static_routes 2>/dev/null) $(sysrc -n ipv6_static_routes 2>/dev/null); do case $r in rt_{interface}_*) a=$(sysrc -n route_$r 2>/dev/null) && route -n delete $(echo \"$a\" | awk '{{print $1, $2}}') >/dev/null 2>&1; a=$(sysrc -n ipv6_route_$r 2>/dev/null) && route -n delete -inet6 $(echo \"$a\" | awk '{{print $1}}') >/dev/null 2>&1; sysrc static_routes-=$r ipv6_static_routes-=$r >/dev/null; sysrc -x route_$r ipv6_route_$r 2>/dev/null;; esac; done; n=0; for spec in {routes}; do n=$((n+1)); case $spec in *:*) sysrc ipv6_static_routes+=rt_{interface}_$n ipv6_route_rt_{interface}_$n=\"${{spec%%=*}} ${{spec#*=}}\";; *) sysrc static_routes+=rt_{interface}_$n route_rt_{interface}_$n=\"-net ${{spec%%=*}} ${{spec#*=}}\";; esac || exit 1; done; true",
     "multi_args": [
       "routes"
     ],
@@ -86,6 +86,7 @@
     ],
     "wg_dump": "wg show {interface} dump",
     "qr_svg": "qrencode -t SVG -o -",
-    "connection_forget": "sysrc -x ifconfig_{interface} ifconfig_{interface}_ipv6 2>/dev/null; true"
+    "connection_forget": "sysrc -x ifconfig_{interface} ifconfig_{interface}_ipv6 2>/dev/null; true",
+    "_note_interfaces": "Per-interface commands leave what belongs to another interface alone: defaultrouter, ipv6_defaultrouter and the resolvconf.conf DNS are global in rc.conf, so DHCP, a static address without gateway and automatic DNS remove them only when {interface} carries the default route or there is none (a new bridge with DHCP used to remove the gateway of the bridge in use). Activation runs assets/freedomnas-rc-routes, not service routing restart: that flushes every route, the default route learned by dhclient on another interface included; the script sets defaultrouter with route change or add and runs service routing start for the static routes, and routes_set deletes the routes it takes out of rc.conf. At boot rc.d/freedomnas_netports (assets/freedomnas_netports, linked by the package) brings up a bridge or lagg whose rc.conf line names a port that is missing: ifconfig stops at that addm before setting the address, so the bridge used to come up with no address. A rollback (checkpoint_rollback, or the checkpoint's own timer) runs assets/freedomnas-rc-netrestore, not service netif restart: with every interface restarted, a renamed bridge was neither destroyed nor created again, its rc.conf line failed at addm (the port was a member already) and it came back with no address. The script puts rc.conf back, destroys the cloned interfaces and VLANs the change added, creates the ones it removed, gives a changed bridge or lagg its ports and address without running its line again, restarts only the cards whose lines changed, then the routes. port_release gives a card that leaves a bridge or lagg what a boot would give it (ifconfig_DEFAULT) at once, instead of no address until the next boot."
   }
 }
