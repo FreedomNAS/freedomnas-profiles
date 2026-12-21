@@ -200,6 +200,24 @@
       "inplace": "missing",
       "path": "/etc/samba/smb.conf",
       "content": "# Written by the FreedomNAS installer. Shares are created as usershares\n# (net usershare) by the WebUI, so only the global settings live here.\n[global]\n   workgroup = WORKGROUP\n   server string = FreedomNAS\n   server role = standalone server\n   security = user\n   log file = /var/log/samba/%m.log\n   max log size = 1000\n   usershare path = /var/lib/samba/usershares\n   usershare max shares = 100\n   usershare allow guests = no\n"
+    },
+    "smartd_conf": {
+      "inplace": true,
+      "path": "{config_dir}/smartd.conf",
+      "content": "# Written by FreedomNAS. Every disk smartd finds is checked every 30 minutes\n# (a disk in standby is not woken up); a problem runs smartd-warning.\nDEVICESCAN -d removable -a -n standby,q -m <nomailer> -M exec {config_dir}/smartd-warning\n"
+    },
+    "smartd_warning": {
+      "inplace": true,
+      "path": "{config_dir}/smartd-warning",
+      "mode": 493,
+      "content": "#!/bin/sh\nfor hook in {config_dir}/smartd-warning.d/*; do\n\t[ -f \"$hook\" ] && [ -x \"$hook\" ] || continue\n\t\"$hook\" </dev/null || logger -t smartd-warning \"$hook: exit $?\"\ndone\nexit 0\n",
+      "_note": "smartd runs this for each problem it finds (-M exec), with SMARTD_DEVICE, SMARTD_FAILTYPE, SMARTD_MESSAGE and the other SMARTD_* variables set (smartd.conf(5)); it runs every executable in smartd-warning.d, where a module that reports disk problems puts its own."
+    },
+    "smartd_args": {
+      "inplace": "missing",
+      "path": "/etc/conf.d/smartd",
+      "content": "SMARTD_ARGS=\"-q never -c {config_dir}/smartd.conf\"\n",
+      "_note": "Read by smartd.service (EnvironmentFile). -q never keeps smartd running on a machine with no SMART disk yet."
     }
   },
   "diagnostics": {

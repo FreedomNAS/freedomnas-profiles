@@ -163,6 +163,24 @@
       "path": "/usr/local/etc/pkg/repos/FreedomNAS.conf",
       "inplace": true,
       "content": "FreedomNAS: {{\n  url: \"https://github.com/FreedomNAS/freedomnas-freebsd/releases/download/pkg-${{VERSION_MAJOR}}-{channel}\",\n  signature_type: \"pubkey\",\n  pubkey: \"/usr/local/etc/ssl/freedomnas.pub\",\n  priority: 10,\n  enabled: yes\n}}\n"
+    },
+    "smartd_conf": {
+      "inplace": true,
+      "path": "{config_dir}/smartd.conf",
+      "content": "# Written by FreedomNAS. Every disk smartd finds is checked every 30 minutes\n# (a disk in standby is not woken up); a problem runs smartd-warning.\nDEVICESCAN -d removable -a -n standby,q -m <nomailer> -M exec {config_dir}/smartd-warning\n"
+    },
+    "smartd_warning": {
+      "inplace": true,
+      "path": "{config_dir}/smartd-warning",
+      "mode": 493,
+      "content": "#!/bin/sh\nfor hook in {config_dir}/smartd-warning.d/*; do\n\t[ -f \"$hook\" ] && [ -x \"$hook\" ] || continue\n\t\"$hook\" </dev/null || logger -t smartd-warning \"$hook: exit $?\"\ndone\nexit 0\n",
+      "_note": "smartd runs this for each problem it finds (-M exec), with SMARTD_DEVICE, SMARTD_FAILTYPE, SMARTD_MESSAGE and the other SMARTD_* variables set (smartd.conf(5)); it runs every executable in smartd-warning.d, where a module that reports disk problems puts its own."
+    },
+    "smartd_args": {
+      "inplace": "missing",
+      "path": "/usr/local/etc/rc.conf.d/smartd",
+      "content": "smartd_config=\"{config_dir}/smartd.conf\"\nsmartd_flags=\"-q never\"\n",
+      "_note": "The port ships only smartd.conf.sample; -q never keeps smartd running on a machine with no SMART disk yet."
     }
   },
   "diagnostics": {

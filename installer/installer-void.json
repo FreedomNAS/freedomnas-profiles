@@ -191,6 +191,29 @@
       "path": "/etc/kernel.d/pre-install/10-freedomnas-uki-backup",
       "mode": 493,
       "content": "#!/bin/sh\n# Before a kernel is installed, the running UKI goes to the rollback slot.\n[ -x /etc/kernel/postinst.d/zz-dracut-uki ] || exit 0\nexec /etc/kernel/postinst.d/zz-dracut-uki --backup\n"
+    },
+    "smartd_conf": {
+      "inplace": true,
+      "path": "{config_dir}/smartd.conf",
+      "content": "# Written by FreedomNAS. Every disk smartd finds is checked every 30 minutes\n# (a disk in standby is not woken up); a problem runs smartd-warning.\nDEVICESCAN -d removable -a -n standby,q -m <nomailer> -M exec {config_dir}/smartd-warning\n"
+    },
+    "smartd_warning": {
+      "inplace": true,
+      "path": "{config_dir}/smartd-warning",
+      "mode": 493,
+      "content": "#!/bin/sh\nfor hook in {config_dir}/smartd-warning.d/*; do\n\t[ -f \"$hook\" ] && [ -x \"$hook\" ] || continue\n\t\"$hook\" </dev/null || logger -t smartd-warning \"$hook: exit $?\"\ndone\nexit 0\n",
+      "_note": "smartd runs this for each problem it finds (-M exec), with SMARTD_DEVICE, SMARTD_FAILTYPE, SMARTD_MESSAGE and the other SMARTD_* variables set (smartd.conf(5)); it runs every executable in smartd-warning.d, where a module that reports disk problems puts its own."
+    },
+    "smartd_noextract": {
+      "path": "/etc/xbps.d/20-freedomnas-smartd.conf",
+      "content": "noextract=/etc/sv/smartd/run\n",
+      "_note": "Void's run starts smartd with no options; this keeps smartd_run when smartmontools is installed or updated."
+    },
+    "smartd_run": {
+      "path": "/etc/sv/smartd/run",
+      "mode": 493,
+      "content": "#!/bin/sh\nexec 2>&1\nexec smartd -n -q never -c {config_dir}/smartd.conf\n",
+      "_note": "-q never keeps smartd running on a machine with no SMART disk yet (runit would restart it every second)."
     }
   },
   "diagnostics": {

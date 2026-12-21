@@ -50,7 +50,8 @@
     "services": [
       "systemd-resolved",
       "NetworkManager",
-      "chrony"
+      "chrony",
+      "smartmontools"
     ]
   },
   "freebsd": {
@@ -80,7 +81,8 @@
       "freedomnas-webui"
     ],
     "services": [
-      "ntpd"
+      "ntpd",
+      "smartd"
     ]
   },
   "arch": {
@@ -133,7 +135,8 @@
       "zfs-import.target",
       "zfs-mount",
       "zfs-zed",
-      "zfs.target"
+      "zfs.target",
+      "smartd"
     ]
   },
   "artix": {
@@ -185,7 +188,8 @@
           "networkmanager-openrc",
           "cronie-openrc",
           "chrony-openrc",
-          "zfs-openrc"
+          "zfs-openrc",
+          "smartmontools-openrc"
         ],
         "early_services": [
           "zfs-import",
@@ -195,7 +199,8 @@
           "NetworkManager",
           "cronie",
           "chrony",
-          "zfs-zed"
+          "zfs-zed",
+          "smartd"
         ]
       },
       "dinit": {
@@ -204,7 +209,8 @@
           "networkmanager-dinit",
           "cronie-dinit",
           "chrony-dinit",
-          "zfs-dinit"
+          "zfs-dinit",
+          "smartmontools-dinit"
         ],
         "early_services": [
           "zfs-mount"
@@ -213,7 +219,8 @@
           "NetworkManager",
           "cronie",
           "chronyd",
-          "zed"
+          "zed",
+          "smartd"
         ]
       },
       "runit": {
@@ -222,14 +229,16 @@
           "networkmanager-runit",
           "cronie-runit",
           "chrony-runit",
-          "zfs-runit"
+          "zfs-runit",
+          "smartmontools-runit"
         ],
         "services": [
           "dbus",
           "NetworkManager",
           "cronie",
           "chrony",
-          "zed"
+          "zed",
+          "smartd"
         ]
       }
     }
@@ -281,7 +290,8 @@
       "NetworkManager",
       "cronie",
       "chronyd",
-      "zed"
+      "zed",
+      "smartd"
     ]
   },
   "gentoo": {
@@ -332,7 +342,8 @@
       "cronie",
       "chronyd",
       "NetworkManager",
-      "zfs-zed"
+      "zfs-zed",
+      "smartd"
     ]
   }
 }

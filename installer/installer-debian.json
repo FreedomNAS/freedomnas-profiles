@@ -261,6 +261,24 @@
     "uki_backup_hook": {
       "path": "/etc/kernel/preinst.d/zz-dracut-uki",
       "symlink_to": "{install_root}/profiles/assets/zz-dracut-uki"
+    },
+    "smartd_conf": {
+      "inplace": true,
+      "path": "{config_dir}/smartd.conf",
+      "content": "# Written by FreedomNAS. Every disk smartd finds is checked every 30 minutes\n# (a disk in standby is not woken up); a problem runs smartd-warning.\nDEVICESCAN -d removable -a -n standby,q -m <nomailer> -M exec {config_dir}/smartd-warning\n"
+    },
+    "smartd_warning": {
+      "inplace": true,
+      "path": "{config_dir}/smartd-warning",
+      "mode": 493,
+      "content": "#!/bin/sh\nfor hook in {config_dir}/smartd-warning.d/*; do\n\t[ -f \"$hook\" ] && [ -x \"$hook\" ] || continue\n\t\"$hook\" </dev/null || logger -t smartd-warning \"$hook: exit $?\"\ndone\nexit 0\n",
+      "_note": "smartd runs this for each problem it finds (-M exec), with SMARTD_DEVICE, SMARTD_FAILTYPE, SMARTD_MESSAGE and the other SMARTD_* variables set (smartd.conf(5)); it runs every executable in smartd-warning.d, where a module that reports disk problems puts its own."
+    },
+    "smartd_args": {
+      "inplace": true,
+      "path": "/etc/systemd/system/smartmontools.service.d/freedomnas.conf",
+      "content": "[Service]\nEnvironment=\"smartd_opts=-q never -c {config_dir}/smartd.conf\"\n",
+      "_note": "A drop-in, not /etc/default/smartmontools: that is a conffile, and dpkg stops at its prompt if the installer wrote it first. -q never keeps smartd running on a machine with no SMART disk yet."
     }
   },
   "repositories": {
