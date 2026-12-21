@@ -22,7 +22,7 @@
     "upgrade": "pacman -Syu --noconfirm",
     "module_search": "pacman -Ss '^freedomnas-module-' | awk '/^[^ ]/ {{split($1, a, \"/\"); n = a[2]; v = $2; next}} {{sub(/^ +/, \"\"); print n \"\\t\" v \"\\t\" $0}}'",
     "module_installed": "pacman -Qs '^freedomnas-module-' | awk '/^[^ ]/ {{split($1, a, \"/\"); n = a[2]; v = $2; next}} {{sub(/^ +/, \"\"); print n \"\\t\" v \"\\t\" $0}}'",
-    "module_remove": "pacman -R --noconfirm {package_name}",
+    "module_remove": "pacman -Rs --noconfirm {package_name}",
     "module_pattern": "(?:[a-z0-9][a-z0-9+_.-]*/)?freedomnas-module-([a-z0-9][a-z0-9_-]{0,62})",
     "by_init": {
       "openrc": {
