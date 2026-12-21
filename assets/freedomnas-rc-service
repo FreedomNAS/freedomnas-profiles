@@ -40,7 +40,7 @@ restart)
 esac
 
 log=$(mktemp -t freedomnas-rc) || exit 1
-service "$service" "$action" </dev/null >"$log" 2>&1
+service "$service" "one$action" </dev/null >"$log" 2>&1
 rc=$?
 if [ "$rc" -eq 0 ] && ! oneshot; then
 	tries=0
