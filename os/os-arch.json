@@ -42,6 +42,11 @@
   },
   "system": {
     "ssh_service": "sshd",
+    "console": "/dev/console",
+    "unlock_tty": "/dev/tty12",
+    "unlock_tty_keys": "Alt+F12",
+    "unlock_tty_show": "chvt 12",
+    "unlock_tty_back": "chvt 1",
     "hostname_set": "hostnamectl set-hostname {hostname}",
     "timezone_set": "timedatectl set-timezone {timezone}",
     "timezone_get": "timedatectl show -p Timezone --value",

@@ -99,8 +99,13 @@ zpool import -a -N -f -o cachefile=none 2>/dev/null || true
 # touches `zfs load-key` or USB devices directly. The TTY prompt retries for
 # up to 5 minutes and then fails open (see keymgmt.py) so boot never blocks
 # indefinitely, matching the invariant documented above.
-python3 -m freedomnas unlock-pools --tty /dev/console || \
-    log "WARNING: one or more encrypted pools remain locked"
+python3 -m freedomnas unlock-pools --console
+unlock_rc=$?
+if [ "$unlock_rc" -eq 2 ]; then
+    python3 -m freedomnas unlock-pools --tty /dev/console
+    unlock_rc=$?
+fi
+[ "$unlock_rc" -eq 0 ] || log "WARNING: one or more encrypted pools remain locked"
 
 state=$(python3 -m freedomnas state-boot) || \
     log "WARNING: could not put the configuration in place"

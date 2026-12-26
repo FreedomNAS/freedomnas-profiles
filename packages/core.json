@@ -25,6 +25,7 @@
       "smartmontools",
       "e2fsprogs",
       "dosfstools",
+      "kbd",
       "efibootmgr",
       "systemd-boot-efi",
       "linux-image-freedomnas",

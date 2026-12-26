@@ -49,6 +49,11 @@
   },
   "system": {
     "ssh_service": "sshd",
+    "console": "/dev/console",
+    "unlock_tty": "/dev/ttyv8",
+    "unlock_tty_keys": "Alt+F9",
+    "unlock_tty_show": "vidcontrol -s 9 < /dev/ttyv0",
+    "unlock_tty_back": "vidcontrol -s 1 < /dev/ttyv0",
     "hostname_set": "hostname {hostname} && sysrc hostname={hostname}",
     "timezone_set": "tzsetup {timezone}",
     "timezone_get": "cat /var/db/zoneinfo",

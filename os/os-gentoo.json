@@ -42,6 +42,11 @@
   },
   "system": {
     "ssh_service": "sshd",
+    "console": "/dev/console",
+    "unlock_tty": "/dev/tty12",
+    "unlock_tty_keys": "Alt+F12",
+    "unlock_tty_show": "chvt 12",
+    "unlock_tty_back": "chvt 1",
     "hostname_set": "sh -c 'printf \"%s\\n\" \"$1\" > /etc/hostname && hostname \"$1\"' hostname_set {hostname}",
     "timezone_set": "ln -sf /usr/share/zoneinfo/{timezone} /etc/localtime",
     "timezone_get": "readlink /etc/localtime | sed 's|.*/zoneinfo/||'",
