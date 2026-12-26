@@ -1,3 +1,13 @@
+freedomnas-profiles (1.0.0-1) unstable; urgency=medium
+
+  * First stable release
+  * smartd on every edition
+  * Pool keys on stdin, key sticks found the same way everywhere, unlock console
+  * FreeBSD: ZFS enabled on every install, network changes that leave the other interfaces alone, rge driver
+  * Module removal takes the dependencies nothing else needs
+
+ -- FreedomNAS Team <dev@freedomnas.io>  Sat, 26 Dec 2026 23:00:00 +0000
+
 freedomnas-profiles (0.9.21-1) unstable; urgency=medium
 
   * Every edition installs from the package repositories on GitHub, with
