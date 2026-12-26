@@ -134,7 +134,7 @@ To add a new optional category (e.g., "backup-tools"):
 }
 ```
 
-3. Commit and push to Codeberg
+3. Commit and push to GitHub
 4. WebUI will automatically detect and offer the new category
 
 ## Adding Support for a New Distribution

@@ -71,7 +71,7 @@ All selected categories will be saved to `packages.yaml`. If disaster strikes, y
 }
 ```
 
-3. Push to Codeberg — the system will auto-detect it!
+3. Push it to GitHub — the system will auto-detect it!
 
 ### For Distribution Maintainers: Adding Support for a New OS
 
@@ -290,7 +290,7 @@ See `SCHEMA.md` for the complete JSON schema and `packages.yaml` format.
 
 To contribute a new category or distro support:
 
-1. Fork the `freedomnas-profiles` repository on Codeberg
+1. Fork the `freedomnas-profiles` repository on GitHub
 2. Add/modify JSON files
 3. Test on your target distro
 4. Submit a PR with details about what you added
