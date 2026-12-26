@@ -81,6 +81,9 @@
       "freedomnas-docs",
       "freedomnas-webui"
     ],
+    "early_services": [
+      "zfs"
+    ],
     "services": [
       "ntpd",
       "smartd"
